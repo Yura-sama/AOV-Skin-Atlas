@@ -22,11 +22,7 @@ Muốn xem số liệu trước khi update thì thêm `--dry-run`. Kết quả n
 
 ## Awaken
 
-Bấm **Awaken** dưới skin gốc để xổ các bậc. Cập nhật data:
-
-```sh
-python tools/build_awaken.py SkinWakeCondition.json AwakenCondition.json --actors AWAKEN-Prefab_Hero.zip
-```
+Bấm **Awaken** dưới skin gốc để xem ảnh, ID và tag từng bậc.
 
 ## Chạy local
 

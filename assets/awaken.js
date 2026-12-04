@@ -36,23 +36,18 @@ const AtlasAwaken = (() => {
   function makeStage(entry, stage) {
     const { group, catalog, loader } = entry;
     const level = stage.displayLevel;
-    const step = group.chain.find(x => x.label + ".png" === stage.secondaryTag);
-    const skin = step && catalog[group.heroId]?.skins.find(x => x[0] === step.skinId);
-    const file = group.kind === "legacy" ? stage.splash :
-      step ? (skin?.[2] || step.skinId + ".jpg") : null;
+    const file = stage.splash;
     const card = node("article", "awake-card");
     const photo = node("div", "photo awake-photo");
     const placeholder = node("span", "placeholder", file ? "Đang tải…" : "Chưa rõ ảnh bậc này");
     photo.append(placeholder);
     const meta = node("div", "meta");
     meta.append(node("strong", "skinname", "Lv" + level));
-    const code = node("small", "awake-code", group.kind === "legacy" ?
-      "Skin " + group.skinId + " · Wake " + stage.conditionId :
-      (step ? "Skin " + step.skinId : "Chưa rõ Skin ID") + " · Wake " + stage.conditionId);
+    const code = node("small", "awake-code", stage.skinId ? "Skin " + stage.skinId : "Chưa rõ Skin ID");
     meta.append(code);
     if (file) meta.append(node("small", "awake-file", file +
-      (group.kind === "real" && skin?.[2] && skin[2] !== step.skinId + ".jpg" ? " (ảnh chung)" : "")));
-    if (stage.effectRefs?.length) meta.append(node("small", "awake-code", "Ref: " + stage.effectRefs.join(", ")));
+      (stage.shared ? " (ảnh chung)" : "")));
+
     const tagBox = node("div", "awake-tag-box");
     const tagName = node("small", "tagtext", stage.tag);
     const tagStatus = node("small", "tagtext", "");
@@ -115,7 +110,7 @@ const AtlasAwaken = (() => {
     details.addEventListener("toggle", () => {
       if (!details.open || entry.loaded || entry.generation !== generation) return;
       entry.loaded = true;
-      details.append(node("small", "awake-kind", group.kind === "legacy" ? "ID gốc + resource ref" : "Chuỗi Skin ID"));
+      details.append(node("small", "awake-kind", group.kind === "legacy" ? "Dùng chung Skin ID" : "Skin ID theo bậc"));
       if (group.chain.length) {
         const chain = node("div", "awake-chain");
         for (const step of group.chain)
@@ -123,14 +118,6 @@ const AtlasAwaken = (() => {
         details.append(chain);
       }
       for (const stage of group.stages) makeStage(entry, stage);
-      if (group.actor?.prefab) {
-        const evidence = node("details", "awake-evidence");
-        evidence.append(node("summary", "", "ActorInfo"));
-        evidence.append(node("small", "awake-code", group.actor.prefab));
-        for (const slot of group.actor.savedSlots || [])
-          evidence.append(node("small", "awake-code", slot.skinId + ": " + slot.lod + (slot.inChain ? "" : " (ngoài chuỗi)")));
-        details.append(evidence);
-      }
       preferences();
     });
   }

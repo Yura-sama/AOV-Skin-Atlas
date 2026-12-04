@@ -33,3 +33,7 @@ Importer đọc ZIP mà không giải nén ra đĩa, kiểm tra cấu trúc và 
 18 cặp URL ảnh thường/ngoại lệ từng trả chữ ký JPEG hợp lệ. Chưa đối chiếu artwork của từng cặp. CDN tag từng trả HTTP 403; không thể khẳng định tag không tồn tại chỉ vì trình duyệt không tải được.
 
 Đã kiểm tra cú pháp JS và ID của DOM. Chưa đo hiệu năng đầy đủ trên trình duyệt/thiết bị người dùng.
+
+## Awaken
+
+SkinWakeCondition.json (MD5 `9809fb33b789589c5360dfa8e66a1063`) có 103 dòng, 25 mốc artwork thuộc 5 skin. AwakenCondition.json (MD5 `4972a81a6d52327ae29838a707df2bb9`) có 10 dòng, hai chuỗi Skin ID. Giữ riêng ID gốc, Int00 (Wake ID), Int03 (mốc) và CfgID/Byte01 của chuỗi. Không suy diễn Skin ID cho những mốc chưa có mapping. `Awake_16707_Big6.png` là mốc cuối; giữ nguyên cả tag phụ `label_lv5.png` ở mốc cuối của 16707 và 13311. CDN tag đã trả PNG cho các mẫu Awake_Label_1, 2, 3, 4, 5, 6. Chưa xác minh URL CDN cho PNG splash theo tên config; không gán JPEG có hậu tố theo suy đoán. Ảnh local không gửi qua mạng.

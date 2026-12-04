@@ -20,6 +20,14 @@ Dùng ZIP hoặc thư mục có ba file `hero.json`, `heroSkin.json`, `HeroSkinS
 
 Muốn xem số liệu trước khi update thì thêm `--dry-run`. Kết quả nằm ở `data/catalog.js`. Kiểm tra diff rồi commit file này là được, không cần upload cả ZIP.
 
+## Awaken
+
+Mục Awaken có ID, tên PNG và tag theo từng mốc. Chọn **Thêm ảnh PNG** để xem ảnh trích từ game (chỉ trong phiên hiện tại). Cập nhật data:
+
+```sh
+python tools/build_awaken.py SkinWakeCondition.json AwakenCondition.json
+```
+
 ## Chạy local
 
 Tải repo về, mở `index.html` bằng trình duyệt. Cần mạng để tải ảnh. Nếu host trên GitHub Pages thì chọn nhánh `main`, thư mục `/(root)`.

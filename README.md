@@ -8,18 +8,6 @@ Tìm tướng bằng tên hoặc ID rồi chọn skin. Bấm vào ảnh để xe
 
 Ảnh hoặc tag không hiện thì thử tải lại. Có những file CDN không trả về dù ID vẫn có trong game.
 
-## Update data
-
-Cần Python 3.9 trở lên, không phải cài thêm package.
-
-```sh
-python tools/build_catalog.py HeroSkinTag.zip
-```
-
-Dùng ZIP hoặc thư mục có ba file `hero.json`, `heroSkin.json`, `HeroSkinShop.json` và thư mục `Languages`.
-
-Muốn xem số liệu trước khi update thì thêm `--dry-run`. Kết quả nằm ở `data/catalog.js`. Kiểm tra diff rồi commit file này là được, không cần upload cả ZIP.
-
 ## Awaken
 
 Bấm **Awaken** dưới skin gốc để xem ảnh, ID và tag từng bậc.

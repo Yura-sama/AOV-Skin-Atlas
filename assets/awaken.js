@@ -2,160 +2,143 @@
 
 const AtlasAwaken = (() => {
   const data = window.ATLAS_AWAKEN || {};
-  const files = new Map();
-  const cards = [];
+  const entries = new Map();
+  const children = new Map();
   let generation = 0;
-  let queue = null;
+  const cdn = "https://dl.ops.kgtw.garenanow.com/CHT/HeroTrainingLoadingNew_B36/";
+  const tags = "https://dl.ops.kgvn.garenanow.com/hok/SkinLabel/";
+  for (const group of Object.values(data))
+    for (const step of group.chain)
+      if (step.skinId !== group.skinId) children.set(step.skinId, group.skinId);
+
   const el = id => document.getElementById(id);
-  const node = (tag, cls, text) => {
+  function node(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
     if (text !== undefined) n.textContent = text;
     return n;
-  };
-  const tagBase = "https://dl.ops.kgvn.garenanow.com/hok/SkinLabel/";
-  const expected = new Set(Object.values(data).flatMap(group =>
-    group.stages.map(stage => stage.art)));
-  const png = file => file.type === "image/png" || /\.png$/i.test(file.name);
+  }
+
   function clear() {
     generation++;
-    cards.length = 0;
-    el("awakenGroups").replaceChildren();
-    el("awakenPanel").hidden = true;
+    entries.clear();
   }
+
   function preferences() {
-    for (const card of cards) {
-      card.code.hidden = !el("ids").checked;
-      card.tagBox.hidden = !el("tags").checked;
+    for (const entry of entries.values()) {
+      for (const id of entry.details.querySelectorAll(".awake-code"))
+        id.hidden = !el("ids").checked;
+      for (const tag of entry.details.querySelectorAll(".awake-tag-box"))
+        tag.hidden = !el("tags").checked;
     }
-    for (const grid of el("awakenGroups").querySelectorAll(".skin-grid"))
-      grid.classList.toggle("one", el("one").checked);
   }
-  function displayArt(card) {
-    const url = files.get(card.stage.art);
-    if (card.image) card.image.remove();
-    card.image = null;
-    card.placeholder.hidden = false;
-    if (!url) {
-      card.placeholder.textContent = "Chưa có splash";
-      return;
-    }
-    const image = new Image();
-    image.className = "main";
-    image.alt = card.stage.art;
-    image.tabIndex = 0;
-    const open = () => {
-      el("large").src = url;
-      el("original").href = url;
-      el("copy").hidden = true;
-      if (!el("viewer").open) el("viewer").showModal();
-    };
-    image.onload = () => {
-      if (card.image !== image) return;
-      card.placeholder.hidden = true;
-    };
-    image.onerror = () => {
-      if (card.image !== image) return;
-      card.placeholder.textContent = "PNG lỗi";
-    };
-    image.onclick = open;
-    image.onkeydown = e => { if (e.key === "Enter") open(); };
-    card.image = image;
-    card.photo.append(image);
-    image.src = url;
-  }
-  function loadTag(card) {
-    if (card.loading) return;
-    const stamp = generation;
-    card.loading = true;
-    card.tagStatus.textContent = "Đang tải tag…";
-    card.retry.hidden = true;
-    queue.enqueue(async () => {
-      try {
-        const result = await queue.firstAvailable("awake-tag:" + card.stage.tag,
-          [tagBase + card.stage.tag]);
-        if (stamp !== generation) return;
-        if (!result) {
-          card.tagStatus.textContent = "Tag lỗi tải";
-          card.retry.hidden = false;
-          return;
-        }
-        const image = result.img;
-        image.alt = card.stage.tag;
-        image.className = "awake-tag-image";
-        card.tagBox.prepend(image);
-        card.tagStatus.textContent = "";
-      } finally {
-        card.loading = false;
-      }
-    });
-  }
-  function makeStage(group, stage, grid) {
-    const card = node("article", "card awake-card");
+
+  function makeStage(entry, stage) {
+    const { group, catalog, loader } = entry;
+    const level = stage.displayLevel;
+    const step = group.chain.find(x => x.label + ".png" === stage.secondaryTag);
+    const skin = step && catalog[group.heroId]?.skins.find(x => x[0] === step.skinId);
+    const file = group.kind === "legacy" ? stage.splash :
+      step ? (skin?.[2] || step.skinId + ".jpg") : null;
+    const card = node("article", "awake-card");
     const photo = node("div", "photo awake-photo");
-    const placeholder = node("span", "placeholder", "Chưa có splash");
+    const placeholder = node("span", "placeholder", file ? "Đang tải…" : "Chưa rõ ảnh bậc này");
     photo.append(placeholder);
     const meta = node("div", "meta");
-    const title = node("strong", "skinname", "Nâng cấp " + stage.level);
-    const code = node("small", "awake-code", "Skin gốc " + group.skinId +
-      " · Wake ID " + stage.conditionId);
-    const filename = node("small", "awake-file", stage.art);
+    meta.append(node("strong", "skinname", "Lv" + level));
+    const code = node("small", "awake-code", group.kind === "legacy" ?
+      "Skin " + group.skinId + " · Wake " + stage.conditionId :
+      (step ? "Skin " + step.skinId : "Chưa rõ Skin ID") + " · Wake " + stage.conditionId);
+    meta.append(code);
+    if (file) meta.append(node("small", "awake-file", file +
+      (group.kind === "real" && skin?.[2] && skin[2] !== step.skinId + ".jpg" ? " (ảnh chung)" : "")));
+    if (stage.effectRefs?.length) meta.append(node("small", "awake-code", "Ref: " + stage.effectRefs.join(", ")));
     const tagBox = node("div", "awake-tag-box");
-    const tagName = node("small", "tagtext", stage.tag +
-      (stage.secondaryTag ? " / " + stage.secondaryTag : ""));
+    const tagName = node("small", "tagtext", stage.tag);
     const tagStatus = node("small", "tagtext", "");
-    const retry = node("button", "", "Tải lại tag");
+    tagBox.append(tagName, tagStatus);
+    const retry = node("button", "", "Tải lại");
     retry.hidden = true;
-    tagBox.append(tagName, tagStatus, retry);
-    meta.append(title, code, filename, tagBox);
+    meta.append(tagBox, retry);
     card.append(photo, meta);
-    grid.append(card);
-    const r = { stage, photo, placeholder, code, tagBox, tagStatus, retry };
-    cards.push(r);
-    retry.onclick = () => loadTag(r);
-    displayArt(r);
-    loadTag(r);
+    entry.details.append(card);
+    let imageOK = false, tagOK = false, busy = false;
+    function load() {
+      if (busy || (imageOK && tagOK)) return;
+      busy = true;
+      retry.hidden = true;
+      const stamp = generation;
+      loader.enqueue(async () => {
+        try {
+          if (!imageOK && file) {
+            const result = await loader.firstAvailable("wake-art:" + file, [cdn + file]);
+            if (stamp !== generation) return;
+            if (result) {
+              imageOK = true;
+              result.img.className = "main";
+              result.img.alt = file;
+              result.img.tabIndex = 0;
+              result.img.onclick = () => view({url: result.url});
+              result.img.onkeydown = e => { if (e.key === "Enter") view({url: result.url}); };
+              placeholder.hidden = true;
+              photo.prepend(result.img);
+            } else placeholder.textContent = "Ảnh lỗi / chưa có";
+          }
+          if (!tagOK) {
+            const result = await loader.firstAvailable("wake-tag:" + stage.tag, [tags + stage.tag]);
+            if (stamp !== generation) return;
+            if (result) {
+              tagOK = true;
+              result.img.className = "awake-tag-image";
+              result.img.alt = stage.tag;
+              tagBox.prepend(result.img);
+              tagStatus.textContent = "";
+            } else tagStatus.textContent = "Tag lỗi tải";
+          }
+          if (stamp === generation) retry.hidden = !((file && !imageOK) || !tagOK);
+        } finally { busy = false; }
+      });
+    }
+    retry.onclick = load;
+    load();
   }
-  function show(heroId, catalog, loader) {
-    const groups = Object.values(data).filter(group => group.heroId === heroId);
-    if (!groups.length) return;
-    queue = loader;
-    el("awakenPanel").hidden = false;
-    for (const group of groups) {
-      const name = catalog[heroId]?.skins.find(s => s[0] === group.skinId)?.[1];
-      const details = node("details", "awake-group");
-      details.open = true;
-      details.append(node("summary", "", (name || "Skin") + " · " + group.skinId));
+
+  function attach(record, catalog, loader) {
+    const group = data[record.id];
+    if (!group) return;
+    const details = node("details", "awake-inline");
+    const summary = node("summary", "", "Awaken · " + group.stages.length + " mốc");
+    details.append(summary);
+    const entry = { group, details, catalog, loader, loaded: false, generation };
+    entries.set(record.id, entry);
+    record.card.append(details);
+    details.addEventListener("toggle", () => {
+      if (!details.open || entry.loaded || entry.generation !== generation) return;
+      entry.loaded = true;
+      details.append(node("small", "awake-kind", group.kind === "legacy" ? "ID gốc + resource ref" : "Chuỗi Skin ID"));
       if (group.chain.length) {
         const chain = node("div", "awake-chain");
-        chain.append(node("small", "", "Chuỗi Skin ID (AwakenCondition)"));
         for (const step of group.chain)
-          chain.append(node("span", "awake-step", "Lv" + step.level + ": " + step.skinId));
-        chain.append(node("small", "", "Chuỗi ID và các mốc mở khóa bên dưới là hai bảng khác nhau."));
+          chain.append(node("span", "awake-step awake-code", "Lv" + step.level + ": " + step.skinId));
         details.append(chain);
       }
-      const grid = node("div", "skin-grid awake-grid");
-      details.append(grid);
-      el("awakenGroups").append(details);
-      for (const stage of group.stages) makeStage(group, stage, grid);
-    }
-    preferences();
-  }
-  function init() {
-    el("awakePick").onclick = () => el("awakeFiles").click();
-    el("awakeFiles").onchange = () => {
-      let count = 0;
-      for (const file of el("awakeFiles").files) {
-        if (!expected.has(file.name) || !png(file) || file.size > 32 * 1024 * 1024) continue;
-        const old = files.get(file.name);
-        if (old) URL.revokeObjectURL(old);
-        files.set(file.name, URL.createObjectURL(file));
-        count++;
+      for (const stage of group.stages) makeStage(entry, stage);
+      if (group.actor?.prefab) {
+        const evidence = node("details", "awake-evidence");
+        evidence.append(node("summary", "", "ActorInfo"));
+        evidence.append(node("small", "awake-code", group.actor.prefab));
+        for (const slot of group.actor.savedSlots || [])
+          evidence.append(node("small", "awake-code", slot.skinId + ": " + slot.lod + (slot.inChain ? "" : " (ngoài chuỗi)")));
+        details.append(evidence);
       }
-      for (const card of cards) displayArt(card);
-      el("awakeFiles").value = "";
-      flash(count ? "Đã thêm " + count + " ảnh" : "Không có PNG trùng tên trong data");
-    };
+      preferences();
+    });
   }
-  return { clear, show, preferences, init };
+
+  return {
+    clear, preferences, attach,
+    isParent: id => !!data[id],
+    parentOf: id => children.get(id),
+    open: id => { const entry = entries.get(id); if (entry) entry.details.open = true; }
+  };
 })();

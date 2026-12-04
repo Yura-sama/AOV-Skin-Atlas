@@ -22,10 +22,10 @@ Muốn xem số liệu trước khi update thì thêm `--dry-run`. Kết quả n
 
 ## Awaken
 
-Mục Awaken có ID, tên PNG và tag theo từng mốc. Chọn **Thêm ảnh PNG** để xem ảnh trích từ game (chỉ trong phiên hiện tại). Cập nhật data:
+Bấm **Awaken** dưới skin gốc để xổ các bậc. Cập nhật data:
 
 ```sh
-python tools/build_awaken.py SkinWakeCondition.json AwakenCondition.json
+python tools/build_awaken.py SkinWakeCondition.json AwakenCondition.json --actors AWAKEN-Prefab_Hero.zip
 ```
 
 ## Chạy local

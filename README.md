@@ -31,7 +31,7 @@ Bản ghi nội bộ, chưa phát hành hoặc không còn ảnh CDN có thể v
 
 ## Nguồn và phạm vi
 
-Dự án được viết độc lập để phục vụ cùng nhu cầu tra cứu với [AOV image của Ron AOV](https://github.com/ronaov/aov-image), được tham khảo về tính năng và một số tên tệp CDN lịch sử. Không phải fork và không nhận là tác giả của website tham khảo. 18 cặp URL thường/ngoại lệ đã trả chữ ký JPEG trong phép thử; chưa đối chiếu nội dung hình ảnh để khẳng định chúng giống nhau.
+Dự án được viết độc lập để phục vụ nhu cầu tra cứu, tham khảo từ nhiều nguồn khác nhau về tính năng và một số tên tệp CDN lịch sử. Không phải fork và không nhận là tác giả của websites tham khảo. 18 cặp URL thường/ngoại lệ đã trả chữ ký JPEG trong phép thử; chưa đối chiếu nội dung hình ảnh để khẳng định chúng giống nhau.
 
 Danh mục được dựng từ HeroSkinTag.zip do chủ dự án cung cấp (MD5 53f7eb71f67473654b5620db9105cdfc). Ảnh và tag thuộc các chủ thể quyền tương ứng, tải trực tiếp từ CDN Garena; một số ảnh dự phòng lấy từ Học viện Tướng/Skin chính thức. Không phân phối lại ảnh gốc hoặc bộ dump. CDN tag từng trả HTTP 403 từ môi trường kiểm thử; không có cơ chế vượt kiểm soát truy cập. Không phải website chính thức của Garena.
 

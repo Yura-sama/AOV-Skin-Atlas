@@ -49,12 +49,13 @@ const AtlasAwaken = (() => {
       (stage.shared ? " (ảnh chung)" : "")));
 
     const tagBox = node("div", "awake-tag-box");
-    const tagName = node("small", "tagtext", stage.tag);
-    const tagStatus = node("small", "tagtext", "");
-    tagBox.append(tagName, tagStatus);
+    tagBox.title = stage.tag;
+    const tagStatus = node("span", "awake-tag-fallback", "Lv" + level);
+    tagBox.append(tagStatus);
+    photo.append(tagBox);
     const retry = node("button", "", "Tải lại");
     retry.hidden = true;
-    meta.append(tagBox, retry);
+    meta.append(retry);
     card.append(photo, meta);
     entry.details.append(card);
     let imageOK = false, tagOK = false, busy = false;
@@ -85,10 +86,10 @@ const AtlasAwaken = (() => {
             if (result) {
               tagOK = true;
               result.img.className = "awake-tag-image";
-              result.img.alt = stage.tag;
+              result.img.alt = "Lv" + level;
               tagBox.prepend(result.img);
-              tagStatus.textContent = "";
-            } else tagStatus.textContent = "Tag lỗi tải";
+              tagStatus.hidden = true;
+            } else tagStatus.textContent = "Lv" + level;
           }
           if (stamp === generation) retry.hidden = !((file && !imageOK) || !tagOK);
         } finally { busy = false; }

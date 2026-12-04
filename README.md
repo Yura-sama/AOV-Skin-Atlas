@@ -1,40 +1,29 @@
 # AOV Skin Atlas
 
-Thư viện tra cứu ID tướng, ID trang phục, ảnh gốc và tag Liên Quân Mobile. Website tĩnh, không cần backend, không theo dõi người dùng.
+Một web nhỏ để tra ID tướng, ID skin và lấy link ảnh Liên Quân. Có cả tên skin và tag nếu trong data có thông tin.
 
-## Sử dụng
+**[Vào web](https://yura-sama.github.io/AOV-Skin-Atlas/)**
 
-Mở GitHub Pages sau khi bật Settings → Pages → Deploy from a branch → main → /(root). Hoặc clone/tải repo và mở index.html trong trình duyệt hiện đại. Ảnh và tag cần kết nối mạng.
+Tìm tướng bằng tên hoặc ID rồi chọn skin. Bấm vào ảnh để xem ảnh gốc hoặc copy link. Nếu không thấy skin cần tìm, dùng nút **Dò thêm skin**.
 
-## Cập nhật cấu hình game
+Ảnh hoặc tag không hiện thì thử tải lại. Có những file CDN không trả về dù ID vẫn có trong game.
 
-Yêu cầu Python 3.9 trở lên (không cần pip).
+## Update data
+
+Cần Python 3.9 trở lên, không phải cài thêm package.
 
 ```sh
-python tools/build_catalog.py HeroSkinTag.zip --dry-run
 python tools/build_catalog.py HeroSkinTag.zip
 ```
 
-Cũng nhận thư mục đã giải nén. Tệp đầu vào gồm hero.json, heroSkin.json, HeroSkinShop.json và Languages/VN_Garena_VN/*.txt. Công cụ chỉ đọc, không giải nén ra đĩa, không chỉnh ZIP, ghi đè data/catalog.js một cách nguyên tử sau khi kiểm tra hợp lệ. Kiểm tra thống kê và diff trước khi commit. --output cho phép xuất ra tệp thử nghiệm. Chỉ commit danh mục tối thiểu, không đưa toàn bộ dump game lên repo công khai.
+Dùng ZIP hoặc thư mục có ba file `hero.json`, `heroSkin.json`, `HeroSkinShop.json` và thư mục `Languages`.
 
-Bản ghi nội bộ, chưa phát hành hoặc không còn ảnh CDN có thể vẫn xuất hiện. Cấu hình hiện tại lọc hero có tên, ID 100–599, loại placeholder [ex]; đây là heuristic theo phiên bản đầu vào, không phải danh sách phát hành chính thức. Nhãn "Mới" và tình trạng Ying được đánh dấu riêng theo snapshot hiện tại, không tự suy ra ngày phát hành khi nhập phiên bản mới.
+Muốn xem số liệu trước khi update thì thêm `--dry-run`. Kết quả nằm ở `data/catalog.js`. Kiểm tra diff rồi commit file này là được, không cần upload cả ZIP.
 
-## Kiến trúc
+## Chạy local
 
-- index.html: giao diện.
-- assets/styles.css: thiết kế responsive.
-- assets/app.js: định tuyến hash, bộ lọc, danh mục và viewer.
-- assets/image-loader.js: hàng đợi tối đa bốn tác vụ, timeout, retry timeout, hủy khi đổi danh mục.
-- data/catalog.js: dữ liệu sinh tự động.
-- data/compatibility.js: tên ảnh CDN dự phòng, ưu tiên tên trong cấu hình.
-- tools/build_catalog.py: chuyển đổi ZIP hoặc thư mục.
+Tải repo về, mở `index.html` bằng trình duyệt. Cần mạng để tải ảnh. Nếu host trên GitHub Pages thì chọn nhánh `main`, thư mục `/(root)`.
 
-## Nguồn và phạm vi
+[Chi tiết data và nguồn ảnh](docs/data-notes.md)
 
-Dự án được viết độc lập để phục vụ nhu cầu tra cứu, tham khảo từ nhiều nguồn khác nhau về tính năng và một số tên tệp CDN lịch sử. Không phải fork và không nhận là tác giả của websites tham khảo. 18 cặp URL thường/ngoại lệ đã trả chữ ký JPEG trong phép thử; chưa đối chiếu nội dung hình ảnh để khẳng định chúng giống nhau.
-
-Danh mục được dựng từ HeroSkinTag.zip do chủ dự án cung cấp (MD5 53f7eb71f67473654b5620db9105cdfc). Ảnh và tag thuộc các chủ thể quyền tương ứng, tải trực tiếp từ CDN Garena; một số ảnh dự phòng lấy từ Học viện Tướng/Skin chính thức. Không phân phối lại ảnh gốc hoặc bộ dump. CDN tag từng trả HTTP 403 từ môi trường kiểm thử; không có cơ chế vượt kiểm soát truy cập. Không phải website chính thức của Garena.
-
-## Kiểm định
-
-Importer chạy hai lần trên ZIP thật: 131 hero, 1535 skin, 1358 skin có tên, 1125 tên tệp tag; kết quả giống hệt từng byte. SHA-256 catalog.js từ lần chạy: f48b9c8aedc4e55ea350ac08388dbb0a11f9e5d28eac745fe9b2013bd0bc127a. Kiểm tra cú pháp JS và liên kết DOM được thực hiện; cần kiểm thử trực tiếp trên trình duyệt và mạng người dùng để đánh giá tốc độ, tag và chất lượng hình ảnh.
+Fan tool, không phải web chính thức của Garena. Ảnh và tag thuộc về chủ sở hữu tương ứng.

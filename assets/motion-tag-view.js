@@ -1,13 +1,23 @@
 "use strict";
+
+// Average painted width across regular catalog tags. Coefficients weight each
+// available PNG by occurrence across 1,116 ordinary skin cards (alpha ≥16).
+function atlasRegularTagWidth(photo) {
+  const w = photo.getBoundingClientRect().width;
+  const full = Math.min(.26 * w, 110);
+  const medium = photo.classList.contains("inline-large-art") ? full : Math.min(.30 * w, 75);
+  return medium * 0.747409951 + full * 0.027434065;
+}
 const AtlasMotionTags=(()=>{
   const checkbox=document.getElementById("tags");
   const dialogs=[document.getElementById("tagViewer"),document.getElementById("viewer")];
   const cards=new Set();
   const refulgenceIds=new Set(["10620","13118","13613","15015","19016","54307"]);
-  // Position of the complete shader plane relative to its portrait in the original shop.
+  // Width is measured on the visible loop, not its transparent 512px plane.
+  // The envelope also includes the intro and the furthest particle tips.
   const sources={
-    hayate:{x:(80.4-6)/274,y:(-15.6-14)/432,width:512*.491/274,caption:"SSS+ Tối Thượng và Dimension Breaker"},
-    refulgence:{x:(524.296-484)/148,y:(171.648-187)/232,width:512*.264/148,caption:"SSS+ Hữu Hạn"}
+    hayate:{scale:2,paintedWidth:429,right:493,top:40,caption:"SSS+ Tối Thượng và Dimension Breaker"},
+    refulgence:{scale:1.5,paintedWidth:356,right:450,top:52,caption:"SSS+ Hữu Hạn"}
   };
 
   function mount(record,notify=()=>{}){
@@ -37,12 +47,24 @@ const AtlasMotionTags=(()=>{
     function fit(){
       const w=photo.clientWidth,h=photo.clientHeight;
       if(!w||!h)return;
-      const rect=frame?.getBoundingClientRect();
-      const pw=rect?.width||Math.min(w,h*164/256),ph=rect?.height||pw*256/164;
       const host=photo.getBoundingClientRect();
-      art.style.left=((rect?rect.left-host.left-photo.clientLeft:.5*(w-pw))+pw*source.x)+"px";
-      art.style.top=((rect?rect.top-host.top-photo.clientTop:.5*(h-ph))+ph*source.y)+"px";
-      art.style.width=(pw*source.width)+"px";
+      const rect=frame?.getBoundingClientRect() || host;
+      const target=source.scale * atlasRegularTagWidth(photo);
+      const backingRatio=Math.min(devicePixelRatio||1,2);
+      const projected=Math.min(512, target*512/source.paintedWidth*backingRatio);
+      // The thin outer rays lose contrast when sampled down. The live canvas
+      // sweep calibrates visible width as the backing resolution doubles.
+      const paintedWidth=kind==="refulgence"
+        ? Math.min(356, 320+16.5*Math.log2(Math.max(80,projected)/80))
+        : source.paintedWidth;
+      const planeWidth=Math.min(target * 512 / paintedWidth, w, h*2);
+      const unit=planeWidth/512;
+      const right=rect.right-host.left-photo.clientLeft-.04*rect.width;
+      const top=rect.top-host.top-photo.clientTop+.05*rect.height;
+      // Align painted pixels to the portrait; retain the full effect inside the card.
+      art.style.left=Math.max(0, Math.min(right-source.right*unit,w-planeWidth))+"px";
+      art.style.top=Math.max(0, Math.min(top-source.top*unit,h-planeWidth/2))+"px";
+      art.style.width=planeWidth+"px";
       last=-1;draw();
     }
     function wanted(){return onScreen&&checkbox.checked&&!document.hidden&&!dialogs.some(d=>d.open);}

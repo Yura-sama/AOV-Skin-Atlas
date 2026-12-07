@@ -13,7 +13,7 @@ function waitForCatalogVideo(video,event,signal){
     signal.addEventListener('abort',finish);
   });
 }
-window.createCatalogMedia=async function createCatalogMedia(slot,photo,layout,lifetime,onFailure) {
+window.createCatalogMedia=async function createCatalogMedia(slot,layout,projectLabel,lifetime,onFailure) {
   const load=new AbortController(),videos=[];
   let player;
   function dispose(reason){
@@ -48,16 +48,16 @@ window.createCatalogMedia=async function createCatalogMedia(slot,photo,layout,li
     await Promise.all([makeVideo('15218-intro.mp4',false),makeVideo('15218-portrait.mp4',true),
       makeVideo('15217-material.mp4?v=9100b473473a',true)]);
     load.signal.throwIfAborted();
-    player=createCatalogPlayer(slot,photo,layout,...videos,load.signal);
+    player=createCatalogPlayer(slot,layout,projectLabel,...videos,load.signal);
     return {...player,get frames(){return player.frames;},dispose};
   }catch(error){dispose(error);throw error;}
 };
-function createCatalogPlayer(slot,photo,layout,intro,body,transfer,signal){
+function createCatalogPlayer(slot,layout,projectLabel,intro,body,transfer,signal){
   const surface=document.createElement('canvas');
   surface.className='motion-material-layer';surface.setAttribute('aria-hidden','true');
-  Object.assign(surface.style,{left:layout.x/277*100+'%',top:layout.y/432*100+'%',
-    width:layout.width/277*100+'%',height:layout.height/432*100+'%'});
-  let source=intro,playing=false,drawLabel,disposeGL;
+  const topCutoff=Math.max(0,-layout.y/layout.height);
+  let source=intro,playing=false,drawLabel,disposeGL,updateBox;
+  let box;
   const gl=surface.getContext('webgl2',{alpha:true,premultipliedAlpha:false,antialias:false,depth:false});
   if(gl) {
     const program=gl.createProgram();
@@ -74,6 +74,7 @@ function createCatalogPlayer(slot,photo,layout,intro,body,transfer,signal){
       uniform sampler2D portrait,material;
       uniform vec4 box;
       uniform vec3 margins;
+      uniform float topCutoff;
       void main(){
         vec2 xy=box.xy+uv*box.zw;
         vec3 bg=vec3(16.,17.,25.)/255.;
@@ -88,7 +89,7 @@ function createCatalogPlayer(slot,photo,layout,intro,body,transfer,signal){
         vec3 result=mix(mix(dark,mid,bg*(255./128.)),mix(mid,bright,(bg-(128./255.))*(255./127.)),step(vec3(128./255.),bg));
         vec3 d=result-bg;vec3 needed=max(d/max(1.-bg,vec3(0.001)),-d/max(bg,vec3(.001)));
         float a=max(needed.r,max(needed.g,needed.b));
-        color=(xy.y<0.||a<.003)?vec4(0):vec4(clamp(bg+d/a,0.,1.),a);
+        color=(uv.y<topCutoff||xy.y<0.||a<.003)?vec4(0):vec4(clamp(bg+d/a,0.,1.),a);
       }`);
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
@@ -101,7 +102,9 @@ function createCatalogPlayer(slot,photo,layout,intro,body,transfer,signal){
       gl.uniform1i(gl.getUniformLocation(program,n?'material':'portrait'),n);
       return tex;
     });
-    gl.uniform4f(gl.getUniformLocation(program,'box'),layout.x/277,layout.y/432,layout.width/277,layout.height/432);
+    gl.uniform1f(gl.getUniformLocation(program,'topCutoff'),topCutoff);
+    const boxUniform=gl.getUniformLocation(program,'box');
+    updateBox=()=>gl.uniform4f(boxUniform,box.x,box.y,box.width,box.height);
     const margins=gl.getUniformLocation(program,'margins');
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
     drawLabel=(m,border)=>{
@@ -124,14 +127,14 @@ function createCatalogPlayer(slot,photo,layout,intro,body,transfer,signal){
       if(bands.width!==w||bands.height!==3*h){bands.width=dst.width=w;bands.height=3*h;dst.height=h;}
       bx.drawImage(transfer,0,0,w,3*h);
       const samples=bx.getImageData(0,0,w,3*h).data;
-      const x=-layout.x/layout.width*w,y=-layout.y/layout.height*h,pw=277/layout.width*w,ph=432/layout.height*h;
+      const x=-box.x/box.width*w,y=-box.y/box.height*h,pw=w/box.width,ph=h/box.height;
       dx.fillStyle='#101119';dx.fillRect(0,0,w,h);
       dx.fillStyle='#32364b';dx.fillRect(x-(margin+border)*pw,y,pw*(1+2*(margin+border)),ph);
       dx.fillStyle='#222536';dx.fillRect(x-margin*pw,y,pw*(1+2*margin),ph);
       dx.drawImage(source,x,y,pw,ph);
       const plane=dx.getImageData(0,0,w,h), bg=plane.data;
       for(let i=0;i<count;i+=4){
-        if(Math.floor(i/4/w)<y){bg[i+3]=0;continue;}
+        if(Math.floor(i/4/w)+.5<Math.max(y,topCutoff*h)){bg[i+3]=0;continue;}
         let a=0;const previous=[bg[i],bg[i+1],bg[i+2]];
         for(let c=0;c<3;c++){
           const k=i+c,v=previous[c],z=samples[k+count];
@@ -149,12 +152,15 @@ function createCatalogPlayer(slot,photo,layout,intro,body,transfer,signal){
   body.hidden=true;
   let margin=0,border=0,lastTick=-1,lastPeriod=-1,frames=0;
   function resize(){
-    const width=slot.getBoundingClientRect().width;
-    if(!width)return;
+    const p=projectLabel();
+    if(!p)return;
+    const bounds=p.place(surface,layout);
+    box={x:bounds.left/p.w,y:bounds.top/p.h,width:bounds.width/p.w,height:bounds.height/p.h};
     const dpr=gl?Math.min(2,devicePixelRatio||1):1;
-    surface.width=Math.max(1,Math.round(width*layout.width/277*dpr));
-    surface.height=Math.max(1,Math.round(width*layout.height/277*dpr));
-    margin=(photo.clientWidth-width)/(2*width);border=1/width;lastTick=-1;
+    surface.width=Math.max(1,Math.round(bounds.width*dpr));
+    surface.height=Math.max(1,Math.round(bounds.height*dpr));
+    updateBox?.();
+    margin=(p.photoWidth-p.w)/(2*p.w);border=1/p.w;lastTick=-1;
   }
   function select(t){
     const next=t<5?intro:body;
@@ -177,7 +183,7 @@ function createCatalogPlayer(slot,photo,layout,intro,body,transfer,signal){
   function paint(t,enabled){
     synchronize(t);
     const tick=Math.floor(transfer.currentTime*30+1e-6),ptick=Math.floor(source.currentTime*30+1e-6);
-    if(enabled&&source.readyState>=2&&transfer.readyState>=2&&(tick!==lastTick||ptick!==lastPeriod)){
+    if(enabled&&box&&source.readyState>=2&&transfer.readyState>=2&&(tick!==lastTick||ptick!==lastPeriod)){
       drawLabel(margin,border);frames++;lastTick=tick;lastPeriod=ptick;
     }
   }

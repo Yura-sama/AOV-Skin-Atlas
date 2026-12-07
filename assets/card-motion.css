@@ -15,9 +15,3 @@
 .atlas-motion-art:focus-visible {outline-offset:-3px}
 
 @supports not (width:1cqh) { .atlas-motion-image {width:auto;height:100%;max-width:100%} }
-
-/* The catalog's medium card is wider than the shop portrait. Keep the shop
-   scale uniform and crop the lower edge while protecting the face and rank. */
-.photo.has-inline-portrait:not(.inline-large-art) .atlas-motion-image {
-  position:absolute;top:0;left:0;width:100%;height:auto;
-}

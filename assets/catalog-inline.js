@@ -132,32 +132,47 @@ const AtlasInline=(()=>{
         base.fillStyle='#32364b';base.fillRect(px-offset-geo.pixelScale,py,photoWidth+2*geo.pixelScale,ph);
         base.fillStyle='#222536';base.fillRect(px-offset,py,photoWidth,ph);
         base.drawImage(portrait.canvas,px,py,pw,ph);
-        label.composite(base,t,{x:px,y:py,width:pw});
+        label.composite(base,t,geo.labelBox);
       }
       stats.drawn++;
     }
-    function position(element,a) {
-      Object.assign(element.style,{left:a.x/277*100+'%',top:a.y/432*100+'%',
-        width:a.width/277*100+'%',height:a.height/432*100+'%'});
+    // Bounds in the 277 x 432 shop portrait. Across all 300 frames the median
+    // visible label spans 214.51 units; the widest particle extent is 93.16..321.82.
+    function projectLabel() {
+      const slotBox=slot.getBoundingClientRect(), photoBox=photo.getBoundingClientRect();
+      const w=slotBox.width, h=slotBox.height, photoWidth=photo.clientWidth;
+      if(!w || !h || !photoWidth)return null;
+      const scale=Math.min(2*atlasRegularTagWidth(photo)/214.51,photoWidth/(321.82-93.16));
+      const left=photoBox.left+photo.clientLeft-slotBox.left;
+      const right=Math.min(w*.96,left+photoWidth);
+      const x=Math.max(left-93.16*scale,right-321.82*scale);
+      const y=h*.05;
+      function place(element,region) {
+        const box={left:x+region.x*scale,top:y+region.y*scale,
+          width:region.width*scale,height:region.height*scale};
+        Object.assign(element.style,{left:box.left+'px',top:box.top+'px',
+          width:box.width+'px',height:box.height+'px'});
+        return box;
+      }
+      place(hit,{x:112.27,y:9.98,width:186.06,height:61.52});
+      return {w,h,photoWidth,scale,place};
     }
     function resize(){
       if(media){media.resize();return;}
-      const width=slot.clientWidth;
-      if(!width || !label)return;
-      const photoWidth=photo.getBoundingClientRect().width;
-      const slotBox=slot.getBoundingClientRect();
+      const projection=projectLabel();
+      if(!projection || !label)return;
       // A clipped top strip covers all painted particles of this prefab. The
       // shader's top scissor is at the portrait boundary, as in the R2 capture.
       const region={x:32,y:0,width:335,height:118};
-      position(label.canvas,region);
+      const box=projection.place(label.canvas,region);
       const dpr=Math.min(window.devicePixelRatio||1,3);
-      nativeCanvas.width=Math.max(1,Math.round(region.width/277*slotBox.width*dpr));
-      nativeCanvas.height=Math.max(1,Math.round(region.height/432*slotBox.height*dpr));
-      const sx=nativeCanvas.width/region.width;
-      const sy=nativeCanvas.height/region.height;
-      const pixelScale=sx*277/slotBox.width;
-      geo={px:-region.x*sx,py:-region.y*sy,pw:277*sx,ph:432*sy,
-        photoWidth:photoWidth*pixelScale,offset:(photoWidth-slotBox.width)*pixelScale/2,pixelScale};
+      nativeCanvas.width=Math.max(1,Math.round(box.width*dpr));
+      nativeCanvas.height=Math.max(1,Math.round(box.height*dpr));
+      const sx=nativeCanvas.width/box.width, sy=nativeCanvas.height/box.height;
+      // Render the smaller label against the actual unscaled portrait under each pixel.
+      geo={px:-box.left*sx,py:-box.top*sy,pw:projection.w*sx,ph:projection.h*sy,
+        photoWidth:projection.photoWidth*sx,offset:(projection.photoWidth-projection.w)*sx/2,pixelScale:sx,
+        labelBox:{x:-region.x*projection.scale*sx,y:-region.y*projection.scale*sy,width:277*projection.scale*sx}};
       frame=-1;
       if(visible)draw(time());
     }
@@ -231,10 +246,10 @@ const AtlasInline=(()=>{
       return layoutInfo;
     }
     async function native(){
-      const [layout]=await Promise.all([getLayout(),script('assets/inline-media.js?v=9100b473473a')]);
+      const [layout]=await Promise.all([getLayout(),script('assets/inline-media.js?v=rank-fit-1')]);
       if(closed)return;
       let next;
-      next=await createCatalogMedia(slot,photo,layout,lifetime.signal,()=>{
+      next=await createCatalogMedia(slot,layout,projectLabel,lifetime.signal,()=>{
         if(next && media===next)failed();
       });
       const t=time();

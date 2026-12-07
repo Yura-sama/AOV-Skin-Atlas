@@ -1,0 +1,61 @@
+/* The portrait keeps the prefab's 164:256 proportions inside the ordinary Atlas cell. */
+.motion-card-15217,.motion-card-15217>.photo {overflow:visible}
+.card.motion-card-15217>.photo {border-radius:11px 11px 0 0;aspect-ratio:3/4;min-height:0}
+.card.motion-card-15217>.photo.inline-large-art {aspect-ratio:1386/852}
+.motion-card-15217>.photo>img.main {position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+.motion-card-15217.motion-ready>.photo>img.main {opacity:0}
+.motion-portrait-slot {position:absolute;inset:0;margin:auto;width:auto;height:100%;aspect-ratio:164/256;pointer-events:none}
+.motion-portrait-slot canvas,.motion-portrait-slot video,.motion-portrait-slot img {display:block;pointer-events:none}
+.motion-portrait-layer {width:100%;height:100%;object-fit:fill}
+.motion-material-layer {position:absolute;max-width:none}
+.motion-label-hit {position:absolute;left:40.53%;top:2.31%;width:67.17%;height:14.24%;clip-path:polygon(0% 2%,6% 5%,12% 9%,18% 2%,24% 0%,29% 8%,35% 10%,41% 9%,47% 1%,53% 1%,59% 9%,65% 10%,71% 9%,76% 0%,82% 2%,88% 9%,94% 5%,100% 2%,100% 5%,94% 63%,88% 73%,82% 83%,76% 83%,71% 85%,65% 96%,59% 100%,53% 96%,47% 96%,41% 100%,35% 97%,29% 88%,24% 87%,18% 83%,12% 72%,6% 48%,0% 5%);min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:transparent;pointer-events:auto;touch-action:manipulation;cursor:default}
+.motion-label-hit[hidden] {display:none}
+.motion-card-15217.hide-motion-label .motion-material-layer,.motion-card-15217.hide-motion-label .motion-label-hit {display:none}
+.motion-portrait-slot {width:auto;left:50%;right:auto;margin:0;transform:translateX(-50%)}
+/* Clip only at the gallery view edge. The halo may cross the photo, border and grid gap. */
+html:has(.motion-card-15217),body:has(.motion-card-15217) {overflow-x:clip}
+.motion-material-layer {pointer-events:none}
+
+.awake-source {
+  display:grid;grid-template-columns:minmax(60px,30%) minmax(0,1fr);
+  align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);
+}
+.awake-source[hidden] {display:none}
+.awake-source .photo {min-height:0}
+.awake-source .photo img.main {position:absolute;inset:0}
+.awake-source .meta {align-content:center}
+.awake-source .awake-code {font-variant-numeric:tabular-nums}
+.awake-collapse {display:none}
+@media (max-width:759px) {
+  .skin-grid > .awake-panel {
+    grid-column:1 / -1;
+    min-width:0;
+    padding:12px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:var(--panel);
+  }
+  .awake-stages {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .skin-grid.one .awake-stages {grid-template-columns:1fr}
+  .awake-panel .awake-card {min-width:0;margin:0}
+  .awake-panel .awake-code,.awake-panel .awake-file {display:block}
+  .awake-panel .awake-tag-box {
+    position:absolute;right:4%;top:5%;width:28%;max-width:64px;
+    display:grid;place-items:center;pointer-events:none;z-index:1;
+  }
+  .awake-panel .awake-tag-image {display:block;width:100%;height:auto;pointer-events:auto}
+  .awake-collapse {display:block;margin:12px auto 0;min-height:44px}
+}
+
+.motion-card-15217>.photo:not(.inline-large-art) {container-type:size}
+.motion-card-15217>.photo:not(.inline-large-art) .motion-portrait-slot {
+  width:100%;height:auto;top:0;bottom:auto;
+}
+.motion-card-15217>.photo:not(.inline-large-art) .motion-portrait-layer {
+  clip-path:inset(0 0 max(0px,calc(100% - 100cqh)) 0 round 0);
+}
+.motion-card-15217 .motion-splash-hit {
+  position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;
+  background:transparent;cursor:zoom-in;
+}
+.motion-splash-hit:focus-visible {outline-offset:-3px}

@@ -11,12 +11,15 @@ class AtlasLoader {
     this.active = 0;
     this.jobs = [];
     this.successfulUrls = new Map();
+    this.stills = new Map();
+    this.inflight = new Map();
     this.controller = new AbortController();
   }
 
   reset() {
     this.controller.abort();
     this.jobs.length = 0;
+    this.inflight.clear();
     this.controller = new AbortController();
   }
 
@@ -41,7 +44,32 @@ class AtlasLoader {
     }
   }
 
-  load(url, signal, timeoutMs = 8500) {
+  // Keep pristine loaded images. Their DOM clones may have independent handlers and labels.
+  async load(url, signal, timeoutMs = 8500) {
+    if (signal.aborted) return {ok:false, reason:"aborted"};
+    let image = this.stills.get(url);
+    if (!image) {
+      let request = this.inflight.get(url);
+      if (!request) {
+        request = this.loadOriginal(url, signal, timeoutMs);
+        this.inflight.set(url, request);
+      }
+      const result = await request;
+      if (this.inflight.get(url) === request) this.inflight.delete(url);
+      if (signal.aborted) return {ok:false, reason:"aborted"};
+      if (!result.ok) return result;
+      image = result.img;
+      this.stills.set(url, image);
+    }
+    const copy = image.cloneNode(false);
+    if (!copy.complete || !copy.naturalWidth) {
+      try { await copy.decode(); }
+      catch { this.stills.delete(url); return {ok:false, reason:"error"}; }
+    }
+    return signal.aborted ? {ok:false, reason:"aborted"} : {ok:true, img:copy, url};
+  }
+
+  loadOriginal(url, signal, timeoutMs) {
     return new Promise(resolve => {
       if (signal.aborted) {
         resolve({ ok: false, reason: "aborted" });
@@ -70,7 +98,7 @@ class AtlasLoader {
       }), timeoutMs);
       image.decoding = "async";
       image.referrerPolicy = "no-referrer";
-      image.src = url;
+      image.src = atlasReviewURL(url);
       if (image.complete && image.naturalWidth) {
         finish({ ok: true, img: image, url });
       }

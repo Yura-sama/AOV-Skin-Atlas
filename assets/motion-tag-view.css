@@ -1,0 +1,9 @@
+/* Keep the original transmission and additive passes against the visible portrait. */
+.rank-motion-art {position:absolute;aspect-ratio:2;pointer-events:none}
+.photo:has(.rank-motion-art) {isolation:isolate}
+.rank-motion-art canvas {display:block;pointer-events:none;width:100%;height:100%;position:absolute;inset:0}
+.rank-transmission {z-index:2;mix-blend-mode:multiply}
+.rank-radiance {z-index:3;mix-blend-mode:screen;mix-blend-mode:plus-lighter}
+.rank-motion-hit {position:absolute;z-index:4;pointer-events:auto;touch-action:pan-y;cursor:default}
+.rank-motion-art[data-rank="refulgence"] .rank-motion-hit {inset:21% 17% 23%}
+.rank-motion-art[data-rank="hayate"] .rank-motion-hit {inset:21% 13% 23%}

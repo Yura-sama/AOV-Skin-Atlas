@@ -16,10 +16,14 @@ class AtlasLoader {
     this.controller = new AbortController();
   }
 
-  reset() {
+  reset(discardStills = false) {
     this.controller.abort();
     this.jobs.length = 0;
     this.inflight.clear();
+    if (discardStills) {
+      this.stills.clear();
+      this.successfulUrls.clear();
+    }
     this.controller = new AbortController();
   }
 
@@ -64,7 +68,10 @@ class AtlasLoader {
     const copy = image.cloneNode(false);
     if (!copy.complete || !copy.naturalWidth) {
       try { await copy.decode(); }
-      catch { this.stills.delete(url); return {ok:false, reason:"error"}; }
+      catch {
+        if (!signal.aborted && this.stills.get(url) === image) this.stills.delete(url);
+        return {ok:false, reason:signal.aborted ? "aborted" : "error"};
+      }
     }
     return signal.aborted ? {ok:false, reason:"aborted"} : {ok:true, img:copy, url};
   }

@@ -16,13 +16,22 @@ const loader = new AtlasLoader(4);
 const observedArt = new Set();
 const observedTags = new Set();
 let probing = false;
-function resetRequests() {
+let cachedHeroId = null;
+function resetRequests(nextHeroId) {
+  const discardStills = nextHeroId !== undefined && nextHeroId !== cachedHeroId;
+  if (nextHeroId !== undefined) cachedHeroId = nextHeroId;
   epoch++;
+  if (discardStills || nextHeroId === undefined) {
+    viewerEpoch++;
+    if ($("viewer").open) $("viewer").close();
+    if ($("tagViewer").open) $("tagViewer").close();
+    viewerLoader.reset(discardStills);
+  }
   AtlasMotionTags.clear();
   AtlasCardMotion.clear();
   AtlasInline.clear();
-  AtlasHeroMedia.clear();
-  loader.reset();
+  AtlasHeroMedia.clear(discardStills);
+  loader.reset(discardStills);
   AtlasAwaken.clear();
 }
 const normalize=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase().replace(/['’]/g,"");
@@ -245,7 +254,7 @@ function scheduleTag(r, token) {
     }
   }, token);
 }
-function startGallery(scanAll=false){if($("retry").parentNode!==$("scanControls"))$("scanControls").insertBefore($("retry"),$("hide").closest("label"));resetRequests();records=new Map();probing=!current.image && (scanAll || !CATALOG[current.id]?.skins.length);$("home").hidden=true;$("gallery").hidden=false;$("skins").replaceChildren();$("heroTitle").textContent=current.name;$("heroHint").textContent="Hero ID "+current.id+" · "+(CATALOG[current.id]?.skins.length??0)+" skin trong data"+(current.unverified?" · Chưa rõ đã ra mắt":"");$("scanControls").hidden=!!current.image;$("directControls").hidden=!!current.image;$("modernNote").hidden=!current.image;if(current.image){$("modernNote").replaceChildren(create("span","","Ảnh từ Học viện. "),create("span","","Chưa rõ Skin ID. "));let a=create("a","","Xem Học viện");a.href="https://lienquan.garena.vn/hoc-vien/tuong-skin/d/"+current.slug+"/";a.target="_blank";a.rel="noopener";$("modernNote").append(a," ",$("retry"));let r=makeCard(current.id,current.name);r.official=current.image;scheduleSkin(r,epoch)}else{let known=CATALOG[current.id]?.skins||[];for(let info of known)if(!AtlasAwaken.parentOf(info[0]))makeCard(info[0]);if(scanAll||!known.length){let max=Number($("limit").value);for(let i=0;i<=max;i++){let id=current.id+String(i).padStart(2,"0");if(!records.has(id)&&!AtlasAwaken.parentOf(id))makeCard(id)}}for(let r of records.values())scheduleSkin(r,epoch)}apply();report()}
+function startGallery(scanAll=false){if($("retry").parentNode!==$("scanControls"))$("scanControls").insertBefore($("retry"),$("hide").closest("label"));resetRequests(current.id);records=new Map();probing=!current.image && (scanAll || !CATALOG[current.id]?.skins.length);$("home").hidden=true;$("gallery").hidden=false;$("skins").replaceChildren();$("heroTitle").textContent=current.name;$("heroHint").textContent="Hero ID "+current.id+" · "+(CATALOG[current.id]?.skins.length??0)+" skin trong data"+(current.unverified?" · Chưa rõ đã ra mắt":"");$("scanControls").hidden=!!current.image;$("directControls").hidden=!!current.image;$("modernNote").hidden=!current.image;if(current.image){$("modernNote").replaceChildren(create("span","","Ảnh từ Học viện. "),create("span","","Chưa rõ Skin ID. "));let a=create("a","","Xem Học viện");a.href="https://lienquan.garena.vn/hoc-vien/tuong-skin/d/"+current.slug+"/";a.target="_blank";a.rel="noopener";$("modernNote").append(a," ",$("retry"));let r=makeCard(current.id,current.name);r.official=current.image;scheduleSkin(r,epoch)}else{let known=CATALOG[current.id]?.skins||[];for(let info of known)if(!AtlasAwaken.parentOf(info[0]))makeCard(info[0]);if(scanAll||!known.length){let max=Number($("limit").value);for(let i=0;i<=max;i++){let id=current.id+String(i).padStart(2,"0");if(!records.has(id)&&!AtlasAwaken.parentOf(id))makeCard(id)}}for(let r of records.values())scheduleSkin(r,epoch)}apply();report()}
 async function view(r) {
   const urls = r.fullUrls?.length ? r.fullUrls : r.id ? fullArtUrls(r) : r.url ? [r.url] : [];
   if (!urls.length) return;

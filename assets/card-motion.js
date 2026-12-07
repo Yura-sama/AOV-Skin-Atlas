@@ -23,12 +23,16 @@ const AtlasHeroMedia = (() => {
     request.catch(() => { if (pending.get(url) === request) pending.delete(url); });
     return request;
   }
-  function clear() {
+  function clear(discardPosters = false) {
     controller.abort();
     controller = new AbortController();
     pending.clear();
     for (const url of objectURLs) URL.revokeObjectURL(url);
     objectURLs.clear();
+    if (discardPosters) {
+      for (const url of posters.values()) URL.revokeObjectURL(url);
+      posters.clear();
+    }
   }
   function forget(path) {
     const key = new URL(path, document.baseURI).href;
